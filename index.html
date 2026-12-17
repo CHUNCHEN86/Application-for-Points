@@ -1,1 +1,1174 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>繼續教育積分課程申請</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: #f4f7fb; color: #1f2937; padding: 24px; }
+    .container { max-width: 1080px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08); }
+    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 22px; color: #0f3d6e; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .role-pill { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
+    .role-submitter { background: #e0f2fe; color: #0369a1; }
+    .role-admin { background: #ccfbf1; color: #115e59; }
+    .subtitle { margin: 0 0 18px; color: #4b5563; font-size: 14px; }
 
+    .page-switch-group {
+      display: inline-flex; background: #e2e8f0; padding: 4px; border-radius: 10px; gap: 4px;
+    }
+    .page-switch-btn {
+      padding: 7px 14px; font-size: 13px; font-weight: 700; border-radius: 8px;
+      background: transparent; color: #334155; cursor: pointer; border: none; transition: .2s;
+    }
+    .page-switch-btn.active-submitter {
+      background: #0f5298; color: #fff; box-shadow: 0 2px 6px rgba(15, 82, 152, 0.25);
+    }
+    .page-switch-btn.active-admin {
+      background: #0f766e; color: #fff; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    .admin-auth-box {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+    }
+    .query-box {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;
+    }
+
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; background: #f8fafc; padding: 16px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    .req { color: #dc2626; margin-left: 2px; }
+    input[type="text"], input[type="password"], input[type="date"], input[type="file"], select.admin-select {
+      padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 14px;
+    }
+    input[type="text"], input[type="date"], input[type="file"] { width: 100%; }
+    input.staff-id-input { text-transform: uppercase; letter-spacing: 0.5px; }
+    input[type="date"][readonly] {
+      background: #eef2f6; color: #334155; cursor: not-allowed;
+    }
+
+    .teams-compose-wrap {
+      display: flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; overflow: hidden;
+    }
+    .teams-compose-wrap input {
+      border: none !important; border-radius: 0 !important; flex: 1; min-width: 0; outline: none;
+    }
+    .teams-domain-suffix {
+      padding: 8px 10px; background: #f1f5f9; color: #475569; font-size: 13px; font-weight: 600;
+      border-left: 1px solid #cbd5e1; white-space: nowrap; user-select: none;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+    button { border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: #0f5298; color: #fff; }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-template { background: #eef6ff; color: #0f4c81; border: 1px solid #bfdbfe; }
+    .btn-admin { background: #0f766e; color: #fff; border: 2px solid #0f766e; }
+    .btn-admin:disabled { background: #94a3b8; border-color: #94a3b8; cursor: not-allowed; }
+    .btn-exclude { padding: 6px 12px; font-size: 12.5px; border-radius: 7px; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; font-weight: 700; }
+    .btn-exclude:hover { background: #fee2e2; }
+    .btn-query { background: #0284c7; color: #fff; }
+    .btn-query:hover { background: #0369a1; }
+    .btn-teams-link { padding: 8px 14px; font-size: 13px; border-radius: 7px; background: #4f46e5; color: #fff; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; }
+    .btn-teams-link:hover { background: #4338ca; }
+    .btn-item-confirm { padding: 6px 12px; font-size: 12px; border-radius: 6px; background: #0f766e; color: #fff; font-weight: 700; }
+    .btn-item-confirm:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .hidden-section { display: none !important; }
+
+    .batches-wrap { display: flex; flex-direction: column; gap: 20px; }
+    .batch-card {
+      border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; background: #f8fafc;
+    }
+    .batch-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .batch-meta { font-size: 14px; font-weight: 700; color: #115e59; line-height: 1.5; }
+    .batch-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+    .switch-wrap { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .switch-wrap.locked { cursor: not-allowed; opacity: 0.85; }
+    .switch { position: relative; display: inline-block; width: 46px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background-color: #cbd5e1; transition: .25s; border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background-color: #fff; transition: .25s; border-radius: 50%;
+    }
+    .switch input:checked + .slider { background-color: #4f46e5; }
+    .switch input:checked + .slider:before { transform: translateX(22px); }
+    .switch input:disabled + .slider { cursor: not-allowed; opacity: 0.75; }
+    .switch-label { font-weight: 700; font-size: 13px; color: #334155; }
+    .switch-label.on { color: #4338ca; }
+
+    .batch-mail-box {
+      display: none; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: #1e293b; margin-bottom: 12px;
+    }
+    .batch-mail-box.show { display: block; }
+    .teams-target-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .teams-target-input {
+      width: 280px !important; padding: 6px 9px !important; font-size: 12.5px !important;
+    }
+    .batch-mail-textarea {
+      width: 100%; min-height: 150px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-family: inherit; font-size: 12.5px; color: #1e293b; line-height: 1.55; margin-bottom: 10px; resize: vertical;
+    }
+
+    .course-list {
+      margin: 0; padding: 0; list-style: none;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .course-item {
+      border: 1px solid #e2e8f0; border-left: 5px solid #0f5298; border-radius: 10px;
+      padding: 12px 16px; background: #ffffff;
+    }
+    .course-item.overdue { border-left-color: #dc2626; background: #fffafa; }
+    .item-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .item-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .badge-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fee2e2; color: #991b1b; }
+    .badge-submitted { background: #dbeafe; color: #1e40af; }
+    .badge-unsubmitted { background: #f1f5f9; color: #475569; }
+    .item-detail { font-size: 13px; color: #475569; line-height: 1.65; }
+    .item-admin-edit {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px;
+    }
+
+    .msg { margin-top: 12px; font-size: 14px; font-weight: 600; }
+    .msg.ok { color: #15803d; }
+    .msg.err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-top">
+      <h1>繼續教育積分課程申請</h1>
+      <div class="header-right">
+        <div class="page-switch-group" role="tablist" aria-label="切換填報者與管理者頁面">
+          <button type="button" class="page-switch-btn active-submitter" id="switchSubmitterPageBtn">填報者頁面</button>
+          <button type="button" class="page-switch-btn" id="switchAdminPageBtn">管理者頁面</button>
+        </div>
+        <span id="roleBadge" class="role-pill role-submitter">目前頁面：填報者</span>
+      </div>
+    </div>
+    <p id="pageSubtitle" class="subtitle">完成上傳檔案及填報人資料後點選「確認送出」，系統將依填寫當日（申請日）計算 45 個工作日前截止日；提醒逾期將增加審查費用。</p>
+
+    <div id="adminAuthBox" class="admin-auth-box hidden-section">
+      <strong style="font-size:13px; color:#92400e;">管理者密碼（人事號）：</strong>
+      <input
+        type="password"
+        id="adminPasscodeInput"
+        class="staff-id-input"
+        pattern="^[A-Z0-9]+$"
+        maxlength="20"
+        autocomplete="off"
+        style="width:200px;"
+      />
+      <button type="button" class="btn-admin" id="verifyAdminBtn">驗證並載入全部紀錄</button>
+      <span id="adminAuthStatus" style="font-size:13px; color:#b91c1c;"></span>
+    </div>
+
+    <div id="queryBox" class="query-box">
+      <strong style="font-size:13px; color:#0369a1;">查詢填報紀錄與後續結果：</strong>
+      <input type="text" id="queryKeywordInput" placeholder="輸入人事號、姓名或單位查詢後續進度" style="width:280px;" />
+      <button type="button" class="btn-query" id="queryRecordsBtn">查詢紀錄</button>
+      <button type="button" class="btn-secondary" id="resetQueryBtn">清除查詢</button>
+      <span id="queryStatusText" style="font-size:13px; color:#0c4a6e;">輸入人事號或姓名即可查看自己的填報與審查進度</span>
+    </div>
+
+    <div id="submitterFormSection">
+      <div class="controls">
+        <div>
+          <label for="excelFile">上傳課程 Excel / CSV 檔<span class="req">*</span></label>
+          <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+        </div>
+        <div>
+          <label for="submitterStaffId">人事號<span class="req">*</span></label>
+          <input
+            type="text"
+            id="submitterStaffId"
+            class="staff-id-input"
+            placeholder="請輸入人事號(必填)"
+            pattern="^[A-Z0-9]+$"
+            maxlength="20"
+            required
+          />
+        </div>
+        <div>
+          <label for="submitterDept">單位<span class="req">*</span></label>
+          <input type="text" id="submitterDept" placeholder="護理部(必填)" required />
+        </div>
+        <div>
+          <label for="submitterName">姓名<span class="req">*</span></label>
+          <input type="text" id="submitterName" placeholder="請輸入姓名(必填)" required />
+        </div>
+        <div>
+          <label for="submitterTeams">TEAMS 帳號<span class="req">*</span></label>
+          <div class="teams-compose-wrap">
+            <input
+              type="text"
+              id="submitterTeams"
+              class="staff-id-input"
+              placeholder="人事號"
+              pattern="^[A-Z0-9]+$"
+              maxlength="20"
+              required
+            />
+            <span class="teams-domain-suffix">@chimei.org.tw</span>
+          </div>
+        </div>
+        <div>
+          <label for="applyDate">申請日（鎖定填寫當日）</label>
+          <input type="date" id="applyDate" readonly />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-template" id="downloadTemplateBtn">下載上傳範本（.xlsx）</button>
+        <button type="button" class="btn-primary" id="submitBtn">確認送出</button>
+        <button type="button" class="btn-secondary" id="clearBtn">清除重填</button>
+        <span id="holidayInfo" style="font-size:13px; color:#475569;">正在載入國定假日設定...</span>
+      </div>
+    </div>
+
+    <div id="statusMsg" class="msg"></div>
+
+    <div id="batchesContainer" class="batches-wrap"></div>
+  </div>
+
+  <script>
+    const SUBMIT_TODAY = formatYMD(new Date());
+    const STAFF_ID_REGEX = /^[A-Z0-9]+$/;
+
+    let activePage = 'submitter';
+    let isAdminAuthenticated = false;
+    let verifiedPasscode = '';
+    let holidaySet = new Set();
+    let batchList = [];
+    let activeQueryKeyword = '';
+
+    const switchSubmitterPageBtn = document.getElementById('switchSubmitterPageBtn');
+    const switchAdminPageBtn = document.getElementById('switchAdminPageBtn');
+    const pageSubtitleEl = document.getElementById('pageSubtitle');
+
+    const roleBadgeEl = document.getElementById('roleBadge');
+    const adminAuthBoxEl = document.getElementById('adminAuthBox');
+    const adminPasscodeInput = document.getElementById('adminPasscodeInput');
+    const verifyAdminBtn = document.getElementById('verifyAdminBtn');
+    const adminAuthStatusEl = document.getElementById('adminAuthStatus');
+
+    const queryBoxEl = document.getElementById('queryBox');
+    const queryKeywordInput = document.getElementById('queryKeywordInput');
+    const queryRecordsBtn = document.getElementById('queryRecordsBtn');
+    const resetQueryBtn = document.getElementById('resetQueryBtn');
+    const queryStatusTextEl = document.getElementById('queryStatusText');
+
+    const submitterFormSectionEl = document.getElementById('submitterFormSection');
+    const excelFileInput = document.getElementById('excelFile');
+    const submitterStaffIdInput = document.getElementById('submitterStaffId');
+    const submitterDeptInput = document.getElementById('submitterDept');
+    const submitterNameInput = document.getElementById('submitterName');
+    const submitterTeamsInput = document.getElementById('submitterTeams');
+    const applyDateInput = document.getElementById('applyDate');
+    const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const batchesContainerEl = document.getElementById('batchesContainer');
+    const statusMsgEl = document.getElementById('statusMsg');
+    const holidayInfoEl = document.getElementById('holidayInfo');
+
+    function applyPageView() {
+      const isAdminPage = activePage === 'admin';
+
+      switchSubmitterPageBtn.className = 'page-switch-btn' + (!isAdminPage ? ' active-submitter' : '');
+      switchAdminPageBtn.className = 'page-switch-btn' + (isAdminPage ? ' active-admin' : '');
+
+      submitterFormSectionEl.classList.toggle('hidden-section', isAdminPage);
+      adminAuthBoxEl.classList.toggle('hidden-section', !isAdminPage);
+      queryBoxEl.classList.toggle('hidden-section', isAdminPage && !isAdminAuthenticated);
+
+      if (isAdminPage) {
+        pageSubtitleEl.textContent = '管理者頁面：請輸入管理者人事號驗證後，查看全部填報批次、設定已收件／通知與更新審查進度。';
+        if (isAdminAuthenticated) {
+          roleBadgeEl.textContent = `管理者頁面（${verifiedPasscode}）`;
+          roleBadgeEl.className = 'role-pill role-admin';
+          queryStatusTextEl.textContent = activeQueryKeyword
+            ? `符合「${activeQueryKeyword}」共 ${getFilteredBatches().length} 筆填報批次`
+            : `已載入全部 ${batchList.length} 筆填報批次`;
+        } else {
+          roleBadgeEl.textContent = '管理者頁面（待驗證）';
+          roleBadgeEl.className = 'role-pill role-admin';
+          batchList = [];
+          adminAuthStatusEl.textContent = '請先輸入管理者人事號並按「驗證並載入全部紀錄」';
+        }
+      } else {
+        pageSubtitleEl.textContent = '填報者頁面：完成上傳檔案及填報人資料後點選「確認送出」，系統將依填寫當日（申請日）計算 45 個工作日前截止日；提醒逾期將增加審查費用。';
+        roleBadgeEl.textContent = '填報者頁面';
+        roleBadgeEl.className = 'role-pill role-submitter';
+        if (!activeQueryKeyword) {
+          queryStatusTextEl.textContent = '輸入人事號或姓名即可查看自己的填報與審查進度';
+        }
+      }
+
+      statusMsgEl.textContent = '';
+      statusMsgEl.className = 'msg';
+      renderBatches();
+    }
+
+    switchSubmitterPageBtn.addEventListener('click', () => {
+      if (activePage === 'submitter') return;
+      activePage = 'submitter';
+      batchList = [];
+      applyPageView();
+    });
+
+    switchAdminPageBtn.addEventListener('click', () => {
+      if (activePage === 'admin') return;
+      activePage = 'admin';
+      applyPageView();
+      if (!isAdminAuthenticated) {
+        adminPasscodeInput.focus();
+      }
+    });
+
+    function sanitizeUpperAlphaNum(raw) {
+      return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function sanitizeTeamsPrefix(raw) {
+      const str = String(raw || '');
+      const beforeAt = str.includes('@') ? str.split('@')[0] : str;
+      return sanitizeUpperAlphaNum(beforeAt);
+    }
+
+    submitterStaffIdInput.addEventListener('input', e => {
+      const cleaned = sanitizeUpperAlphaNum(e.target.value);
+      if (e.target.value !== cleaned) {
+        e.target.value = cleaned;
+      }
+    });
+
+    submitterTeamsInput.addEventListener('input', e => {
+      const cleaned = sanitizeTeamsPrefix(e.target.value);
+      if (e.target.value !== cleaned) {
+        e.target.value = cleaned;
+      }
+    });
+
+    adminPasscodeInput.addEventListener('input', e => {
+      const cleaned = sanitizeUpperAlphaNum(e.target.value);
+      if (e.target.value !== cleaned) {
+        e.target.value = cleaned;
+      }
+    });
+
+    function syncLockedSubmitDate() {
+      applyDateInput.value = SUBMIT_TODAY;
+      return SUBMIT_TODAY;
+    }
+
+    syncLockedSubmitDate();
+
+    function formatSubmitterDisplay(staffId, name, dept) {
+      const idPart = sanitizeUpperAlphaNum(staffId);
+      const namePart = String(name || '').trim();
+      const deptPart = String(dept || '').trim();
+      const person = idPart && namePart ? `${idPart}／${namePart}` : (namePart || idPart || '未填寫');
+      return deptPart ? `${person}（${deptPart}）` : person;
+    }
+
+    function resolveTeamsAccount(explicitTeams, staffId) {
+      const prefix = sanitizeTeamsPrefix(explicitTeams) || sanitizeUpperAlphaNum(staffId);
+      return prefix ? `${prefix}@chimei.org.tw` : '';
+    }
+
+    function recomputeDeadlineInfo(courseDateRaw, refDateRaw, fallbackDeadlineRaw, fallbackReminderRaw) {
+      const courseDate = normalizeDate(courseDateRaw);
+      const refDate = normalizeDate(refDateRaw) || SUBMIT_TODAY;
+      const deadlineStr = courseDate
+        ? subtractWorkdays(courseDate, 45, holidaySet)
+        : normalizeDate(fallbackDeadlineRaw);
+
+      if (!deadlineStr) {
+        return {
+          courseDate,
+          deadlineStr: '',
+          isOverdue: false,
+          statusReminder: String(fallbackReminderRaw || '').trim() || '查無有效課程日期，請確認 45 個工作日前申請期限'
+        };
+      }
+
+      const isOverdue = refDate > deadlineStr;
+      const statusReminder = isOverdue
+        ? `申請日 ${refDate} 已超過 45 個工作日前申請期限（截止日 ${deadlineStr}），申請將增加審查費用`
+        : `申請日 ${refDate} 於 45 個工作日前申請期限內（最晚 ${deadlineStr} 前申請）`;
+
+      return {
+        courseDate,
+        deadlineStr,
+        isOverdue,
+        statusReminder
+      };
+    }
+
+    function copyTextBeforeOpenTeams(textareaEl, fallbackText) {
+      const str = textareaEl ? String(textareaEl.value || '') : String(fallbackText || '');
+      if (!str) return false;
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(str).catch(() => {});
+      }
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function groupRecordsIntoBatches(records) {
+      const map = new Map();
+
+      (records || []).forEach((rec, idx) => {
+        const subStaffId = sanitizeUpperAlphaNum(rec.submitterStaffId || '');
+        const subName = (rec.submitterName || '未填寫').trim();
+        const subDept = (rec.submitterDept || '未註明單位').trim();
+        const recTeams = String(rec.teamsAccount || '').trim();
+        const displayStr = (rec.submitterDisplay || '').trim() || formatSubmitterDisplay(subStaffId, subName, subDept);
+        const uploadTime = (rec.uploadTime || '').trim();
+        const applyDate = normalizeDate(rec.applyDate) || SUBMIT_TODAY;
+        const batchKey = `${displayStr}__${uploadTime || applyDate || 'row_' + idx}`;
+
+        if (!map.has(batchKey)) {
+          map.set(batchKey, {
+            batchId: 'batch_' + map.size,
+            submitterStaffId: subStaffId,
+            submitterName: subName,
+            submitterDept: subDept,
+            submitterDisplay: displayStr,
+            teamsAccount: resolveTeamsAccount(recTeams, subStaffId),
+            applyDate: applyDate,
+            uploadTime: uploadTime,
+            isBatchReceived: false,
+            items: []
+          });
+        }
+
+        const batch = map.get(batchKey);
+        if (!batch.teamsAccount && recTeams) {
+          batch.teamsAccount = resolveTeamsAccount(recTeams, subStaffId);
+        }
+        const calc = recomputeDeadlineInfo(
+          rec.courseDate,
+          applyDate,
+          rec.deadlineStr,
+          rec.statusReminder
+        );
+
+        batch.items.push({
+          ...rec,
+          courseDate: calc.courseDate || rec.courseDate || '',
+          deadlineStr: calc.deadlineStr,
+          isOverdue: calc.isOverdue,
+          statusReminder: calc.statusReminder,
+          seqNo: String(batch.items.length + 1)
+        });
+      });
+
+      return Array.from(map.values());
+    }
+
+    function getFilteredBatches() {
+      const kw = activeQueryKeyword.trim().toLowerCase();
+      if (!kw) return batchList;
+
+      return batchList.filter(batch => {
+        const batchMatch =
+          (batch.submitterDisplay || '').toLowerCase().includes(kw) ||
+          (batch.submitterStaffId || '').toLowerCase().includes(kw) ||
+          (batch.submitterName || '').toLowerCase().includes(kw) ||
+          (batch.submitterDept || '').toLowerCase().includes(kw) ||
+          (batch.teamsAccount || '').toLowerCase().includes(kw) ||
+          (batch.applyDate || '').toLowerCase().includes(kw);
+
+        if (batchMatch) return true;
+
+        return (batch.items || []).some(item =>
+          (item.topic || '').toLowerCase().includes(kw) ||
+          (item.speaker || '').toLowerCase().includes(kw) ||
+          (item.courseDate || '').toLowerCase().includes(kw)
+        );
+      });
+    }
+
+    function runQueryFilter() {
+      activeQueryKeyword = queryKeywordInput.value.trim();
+
+      if (!activeQueryKeyword) {
+        if (activePage === 'admin' && isAdminAuthenticated) {
+          queryStatusTextEl.textContent = `顯示全部 ${batchList.length} 筆填報批次`;
+          renderBatches();
+        } else {
+          batchList = [];
+          renderBatches();
+          queryStatusTextEl.textContent = '請輸入人事號或姓名查詢';
+        }
+        return;
+      }
+
+      if (activePage === 'admin' && isAdminAuthenticated) {
+        const matched = getFilteredBatches();
+        queryStatusTextEl.textContent = `符合「${activeQueryKeyword}」共 ${matched.length} 筆填報批次`;
+        renderBatches();
+        return;
+      }
+
+      queryRecordsBtn.disabled = true;
+      queryStatusTextEl.textContent = '查詢中...';
+
+      google.script.run
+        .withSuccessHandler(records => {
+          queryRecordsBtn.disabled = false;
+          const list = Array.isArray(records) ? records : [];
+          batchList = groupRecordsIntoBatches(list);
+          queryStatusTextEl.textContent = `查到「${activeQueryKeyword}」共 ${batchList.length} 筆填報批次（${list.length} 堂課）`;
+          renderBatches();
+        })
+        .withFailureHandler(err => {
+          queryRecordsBtn.disabled = false;
+          queryStatusTextEl.textContent = '查詢失敗：' + err.message;
+        })
+        .queryRecordsForSubmitter(activeQueryKeyword);
+    }
+
+    queryRecordsBtn.addEventListener('click', runQueryFilter);
+    queryKeywordInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runQueryFilter();
+      }
+    });
+    resetQueryBtn.addEventListener('click', () => {
+      queryKeywordInput.value = '';
+      activeQueryKeyword = '';
+      if (activePage === 'admin' && isAdminAuthenticated) {
+        queryStatusTextEl.textContent = `顯示全部 ${batchList.length} 筆填報批次`;
+      } else {
+        batchList = [];
+        queryStatusTextEl.textContent = '輸入人事號或姓名即可查看自己的填報與審查進度';
+      }
+      renderBatches();
+    });
+
+    verifyAdminBtn.addEventListener('click', () => {
+      const code = sanitizeUpperAlphaNum(adminPasscodeInput.value.trim());
+      adminPasscodeInput.value = code;
+      if (!code || !STAFF_ID_REGEX.test(code)) {
+        adminAuthStatusEl.textContent = '請輸入大寫英文＋數字的人事號';
+        return;
+      }
+      verifyAdminBtn.disabled = true;
+      adminAuthStatusEl.textContent = '';
+
+      google.script.run
+        .withSuccessHandler(ok => {
+          if (!ok) {
+            verifyAdminBtn.disabled = false;
+            isAdminAuthenticated = false;
+            verifiedPasscode = '';
+            adminAuthStatusEl.textContent = '查無此管理者人事號或已停用';
+            applyPageView();
+            return;
+          }
+
+          isAdminAuthenticated = true;
+          verifiedPasscode = code;
+          applyPageView();
+          adminAuthStatusEl.textContent = '驗證成功';
+
+          google.script.run
+            .withSuccessHandler(records => {
+              verifyAdminBtn.disabled = false;
+              const list = Array.isArray(records) ? records : [];
+              batchList = groupRecordsIntoBatches(list);
+              renderBatches();
+              if (batchList.length > 0) {
+                queryStatusTextEl.textContent = `已載入全部 ${batchList.length} 筆填報批次（${list.length} 堂課）`;
+              } else {
+                queryStatusTextEl.textContent = '已驗證通過，目前尚無填報紀錄（0 筆）';
+              }
+            })
+            .withFailureHandler(err => {
+              verifyAdminBtn.disabled = false;
+              adminAuthStatusEl.textContent = err.message;
+              renderBatches();
+            })
+            .getSubmittedRecordsForAdmin(code);
+        })
+        .withFailureHandler(err => {
+          verifyAdminBtn.disabled = false;
+          isAdminAuthenticated = false;
+          verifiedPasscode = '';
+          applyPageView();
+          adminAuthStatusEl.textContent = err.message;
+        })
+        .verifyAdminPasscode(code);
+    });
+
+    google.script.run
+      .withSuccessHandler(list => {
+        holidaySet = new Set(list || []);
+        holidayInfoEl.textContent = `已載入「國定假日」分頁 ${holidaySet.size} 筆放假日期`;
+        if (batchList.length) {
+          batchList = groupRecordsIntoBatches(
+            batchList.reduce((acc, b) => acc.concat(b.items || []), [])
+          );
+          renderBatches();
+        }
+      })
+      .withFailureHandler(err => {
+        holidayInfoEl.textContent = '假日分頁讀取提示：' + err.message;
+      })
+      .getHolidaySet();
+
+    downloadTemplateBtn.addEventListener('click', () => {
+      const templateRows = [
+        {
+          '編號': 1,
+          '課程日期': '2027-01-02',
+          '課程時間': '1400-1500',
+          '講題': '肺結核認知與照護',
+          '授課者': '大美女 護理師'
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(templateRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '工作表1');
+      XLSX.writeFile(wb, '積分申請課程表_上傳範本.xlsx');
+    });
+
+    function clearDisplayOnly() {
+      batchesContainerEl.innerHTML = '';
+      batchList = [];
+    }
+
+    excelFileInput.addEventListener('change', () => {
+      clearDisplayOnly();
+      statusMsgEl.textContent = '';
+      statusMsgEl.className = 'msg';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      excelFileInput.value = '';
+      submitterStaffIdInput.value = '';
+      submitterDeptInput.value = '';
+      submitterNameInput.value = '';
+      submitterTeamsInput.value = '';
+      syncLockedSubmitDate();
+      clearDisplayOnly();
+      statusMsgEl.textContent = '';
+      statusMsgEl.className = 'msg';
+    });
+
+    submitBtn.addEventListener('click', async () => {
+      const applyDateVal = syncLockedSubmitDate();
+
+      const file = excelFileInput.files && excelFileInput.files[0];
+      const staffIdVal = sanitizeUpperAlphaNum(submitterStaffIdInput.value.trim());
+      submitterStaffIdInput.value = staffIdVal;
+      const deptVal = submitterDeptInput.value.trim();
+      const nameVal = submitterNameInput.value.trim();
+      const teamsPrefixVal = sanitizeTeamsPrefix(submitterTeamsInput.value.trim());
+      submitterTeamsInput.value = teamsPrefixVal;
+
+      if (!file) {
+        showError('請先選擇並上傳課程 Excel / CSV 檔案。', excelFileInput);
+        return;
+      }
+      if (!staffIdVal || !STAFF_ID_REGEX.test(staffIdVal)) {
+        showError('請輸入有效的「人事號」（僅限英文＋數字）。', submitterStaffIdInput);
+        return;
+      }
+      if (!deptVal) {
+        showError('請先填寫「單位」。', submitterDeptInput);
+        return;
+      }
+      if (!nameVal) {
+        showError('請先填寫「姓名」。', submitterNameInput);
+        return;
+      }
+      if (!teamsPrefixVal || !STAFF_ID_REGEX.test(teamsPrefixVal)) {
+        showError('請輸入有效的「TEAMS 帳號」（僅限大寫英文＋數字）。', submitterTeamsInput);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      statusMsgEl.textContent = '正在解析檔案並送出資料至 Google Sheet...';
+      statusMsgEl.className = 'msg';
+
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+        const firstSheetName = workbook.SheetNames[0];
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '' });
+
+        const parsed = rows
+          .map(r => ({
+            seqNo: String(r['編號'] ?? '').trim(),
+            courseDate: normalizeDate(r['課程日期'] ?? r['日期'] ?? ''),
+            courseTime: String(r['課程時間'] ?? r['時間'] ?? '').trim(),
+            topic: String(r['講題'] ?? r['課程名稱'] ?? '').trim(),
+            speaker: String(r['授課者'] ?? r['講師'] ?? '').trim()
+          }))
+          .filter(item => item.courseDate || item.topic || item.speaker);
+
+        if (!parsed.length) {
+          submitBtn.disabled = false;
+          showError('上傳的檔案中沒有找到有效的課程資料列。');
+          return;
+        }
+
+        const calculated = parsed.map((item, idx) => {
+          const calc = recomputeDeadlineInfo(item.courseDate, applyDateVal, '', '');
+          return {
+            ...item,
+            seqNo: item.seqNo || String(idx + 1),
+            deadlineStr: calc.deadlineStr,
+            isOverdue: calc.isOverdue,
+            statusReminder: calc.statusReminder,
+            reviewStatus: '未送審',
+            rowNumber: null
+          };
+        });
+
+        const displayStr = formatSubmitterDisplay(staffIdVal, nameVal, deptVal);
+        const resolvedTeams = resolveTeamsAccount(teamsPrefixVal, staffIdVal);
+
+        google.script.run
+          .withSuccessHandler(res => {
+            const rowNums = res.rowNumbers || [];
+            const newBatch = {
+              batchId: 'batch_new_' + Date.now(),
+              submitterStaffId: staffIdVal,
+              submitterName: nameVal,
+              submitterDept: deptVal,
+              submitterDisplay: displayStr,
+              teamsAccount: resolvedTeams,
+              applyDate: applyDateVal,
+              uploadTime: res.savedAt || '',
+              isBatchReceived: false,
+              items: calculated.map((item, i) => ({
+                ...item,
+                sheetName: res.sheetName || '課程申請紀錄',
+                submitterStaffId: staffIdVal,
+                submitterName: nameVal,
+                submitterDept: deptVal,
+                submitterDisplay: displayStr,
+                teamsAccount: resolvedTeams,
+                applyDate: applyDateVal,
+                uploadTime: res.savedAt || '',
+                rowNumber: rowNums[i] || null
+              }))
+            };
+
+            batchList = [newBatch];
+            renderBatches();
+            statusMsgEl.textContent = `已確認送出並寫入 ${res.savedCount} 筆至「${res.sheetName}」（${res.savedAt}）。`;
+            statusMsgEl.className = 'msg ok';
+            submitBtn.disabled = false;
+          })
+          .withFailureHandler(err => {
+            showError('送出失敗：' + err.message);
+            submitBtn.disabled = false;
+          })
+          .saveCourseRecords({
+            submitterStaffId: staffIdVal,
+            submitterDept: deptVal,
+            submitterName: nameVal,
+            submitterTeams: resolvedTeams,
+            applyDate: applyDateVal,
+            rows: calculated
+          });
+
+      } catch (err) {
+        showError('讀取檔案時發生錯誤：' + err.message);
+        submitBtn.disabled = false;
+      }
+    });
+
+    function buildBatchTeamsMessage(batch) {
+      const personLabel = batch.submitterStaffId
+        ? `${batch.submitterStaffId} ${batch.submitterName}`
+        : batch.submitterName;
+      const lines = [
+        `【提繳講師資料表提醒】`,
+        `${personLabel} 您好（${batch.submitterDept}）：`,
+        `您的課程積分審查已確認，請於5日內提交講師資料表。`,
+        `申請日：${batch.applyDate}（上傳時間：${batch.uploadTime || '—'}，共 ${batch.items.length} 堂課）：`,
+        ''
+      ];
+
+      batch.items.forEach((item, idx) => {
+        const no = item.seqNo || (idx + 1);
+        lines.push(`${no}. ${item.topic || '（未填講題）'}（進度：已收件）`);
+        lines.push(`   ・課程日期：${item.courseDate || '—'} 課程時間：${item.courseTime || '—'} 授課者：${item.speaker || '—'}`);
+        lines.push(`   ・45 個工作日前截止日：${item.deadlineStr || '—'}（${item.statusReminder || '提醒逾期將增加審查費用'}）`);
+      });
+
+      lines.push('');
+      lines.push('謝謝您的配合！');
+      return lines.join('\n');
+    }
+
+    function buildTeamsChatUrl(batch, customMessageText) {
+      const target = resolveTeamsAccount(batch.teamsAccount, batch.submitterStaffId);
+      const rawText = customMessageText !== undefined ? String(customMessageText) : buildBatchTeamsMessage(batch);
+      const safeText = rawText.replace(/\r\n/g, '\n');
+      const usersPart = target ? `users=${encodeURIComponent(target)}&` : '';
+      const msgPart = `message=${encodeURIComponent(safeText)}`;
+      return `https://teams.microsoft.com/l/chat/0/0?${usersPart}${msgPart}`;
+    }
+
+    function renderBatches() {
+      batchesContainerEl.innerHTML = '';
+      const visibleBatches = getFilteredBatches();
+      if (!visibleBatches.length) return;
+
+      const adminMode = activePage === 'admin' && isAdminAuthenticated;
+
+      visibleBatches.forEach((batch, bIdx) => {
+        const card = document.createElement('div');
+        card.className = 'batch-card';
+
+        const teamsMsgText = buildBatchTeamsMessage(batch);
+        const teamsUrl = buildTeamsChatUrl(batch, teamsMsgText);
+        const isLocked = !!batch.isBatchReceived;
+        const autoTeamsAccount = resolveTeamsAccount(batch.teamsAccount, batch.submitterStaffId);
+
+        const adminHeaderHtml = adminMode ? `
+          <div class="batch-controls">
+            <label class="switch-wrap ${isLocked ? 'locked' : ''}" title="${isLocked ? '已收件並鎖定，需按「排除」才能解除' : '切換此筆填報已收件狀態'}">
+              <span class="switch">
+                <input type="checkbox" class="batch-toggle" data-bidx="${bIdx}" ${isLocked ? 'checked disabled' : ''} />
+                <span class="slider"></span>
+              </span>
+              <span class="switch-label ${isLocked ? 'on' : ''}" id="batchLabel_${bIdx}">
+                整筆已收件：${isLocked ? '已收件（已鎖定）' : '未收件'}
+              </span>
+            </label>
+            ${isLocked ? `<button type="button" class="btn-exclude exclude-batch-btn" id="excludeBatchBtn_${bIdx}" data-bidx="${bIdx}">排除</button>` : ''}
+          </div>
+        ` : '';
+
+        const mailBoxHtml = adminMode ? `
+          <div class="batch-mail-box ${isLocked ? 'show' : ''}" id="batchMailBox_${bIdx}">
+            <div class="teams-target-row">
+              <strong>Teams 聊天對象帳號：</strong>
+              <input
+                type="text"
+                class="teams-target-input"
+                id="teamsAccountInput_${bIdx}"
+                data-bidx="${bIdx}"
+                value="${escapeHtml(autoTeamsAccount)}"
+                placeholder="【人事號】@chimei.org.tw"
+              />
+              <span style="color:#64748b;">（人事號：${escapeHtml(batch.submitterStaffId || '未填寫')}）</span>
+            </div>
+            <div><strong>講師資料提交提醒內容（點選下方開啟聊天室時會自動複製）：</strong></div>
+            <textarea class="batch-mail-textarea" id="teamsMsgTextarea_${bIdx}">${escapeHtml(teamsMsgText)}</textarea>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <a
+                class="btn-teams-link"
+                id="openTeamsLink_${bIdx}"
+                href="${escapeHtml(teamsUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-bidx="${bIdx}"
+              >開啟 Teams 個人聊天室</a>
+            </div>
+          </div>
+        ` : '';
+
+        const listItemsHtml = batch.items.map((item, cIdx) => {
+          const displayNo = item.seqNo || (cIdx + 1);
+          const isSubmitted = item.reviewStatus === '已送審';
+          const adminEditHtml = adminMode ? `
+            <div class="item-admin-edit">
+              <strong>審查進度：</strong>
+              <select class="admin-select" data-bidx="${bIdx}" data-cidx="${cIdx}" aria-label="管理者審查進度">
+                <option value="未送審" ${!isSubmitted ? 'selected' : ''}>未送審</option>
+                <option value="已送審" ${isSubmitted ? 'selected' : ''}>已送審</option>
+              </select>
+              <button type="button" class="btn-item-confirm confirm-item-btn" data-bidx="${bIdx}" data-cidx="${cIdx}">確認</button>
+              <span style="color:#64748b;">（試算表第 ${item.rowNumber || '—'} 列）</span>
+            </div>
+          ` : '';
+
+          return `
+            <li class="course-item ${item.isOverdue ? 'overdue' : ''}">
+              <div class="item-head">
+                <div class="item-title">${escapeHtml(displayNo)}. ${escapeHtml(item.topic || '（未填講題）')}</div>
+                <div class="badge-group">
+                  <span class="badge ${item.isOverdue ? 'badge-warn' : 'badge-ok'}">
+                    ${item.isOverdue ? '逾 45 個工作日前期限' : '期限內'}
+                  </span>
+                  <span class="badge ${isSubmitted ? 'badge-submitted' : 'badge-unsubmitted'}" id="reviewBadge_${bIdx}_${cIdx}">
+                    ${escapeHtml(item.reviewStatus)}
+                  </span>
+                </div>
+              </div>
+              <div class="item-detail">
+                <strong>填報人：</strong>${escapeHtml(batch.submitterDisplay)} 
+                <strong>課程日期：</strong>${escapeHtml(item.courseDate || '—')} 
+                <strong>課程時間：</strong>${escapeHtml(item.courseTime || '—')} 
+                <strong>授課者：</strong>${escapeHtml(item.speaker || '—')}<br />
+                <strong>45 個工作日前截止日：</strong>${escapeHtml(item.deadlineStr || '—')}<br />
+                <strong>申請審查狀態提醒：</strong>${escapeHtml(item.statusReminder)}
+              </div>
+              ${adminEditHtml}
+            </li>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="batch-header">
+            <div>
+              <div class="batch-meta">
+                第 ${bIdx + 1} 筆填報：${escapeHtml(batch.submitterDisplay)}｜申請日 ${escapeHtml(batch.applyDate)}
+                ${batch.uploadTime ? `｜上傳時間 ${escapeHtml(batch.uploadTime)}` : ''}｜共 ${batch.items.length} 堂課
+              </div>
+            </div>
+            ${adminHeaderHtml}
+          </div>
+          ${mailBoxHtml}
+          <ol class="course-list">${listItemsHtml}</ol>
+        `;
+
+        batchesContainerEl.appendChild(card);
+      });
+
+      if (!adminMode) return;
+
+      batchesContainerEl.querySelectorAll('.teams-target-input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const bIdx = Number(e.target.getAttribute('data-bidx'));
+          const batch = visibleBatches[bIdx];
+          batch.teamsAccount = e.target.value.trim();
+          const taEl = document.getElementById(`teamsMsgTextarea_${bIdx}`);
+          const linkEl = document.getElementById(`openTeamsLink_${bIdx}`);
+          if (linkEl) {
+            linkEl.href = buildTeamsChatUrl(batch, taEl ? taEl.value : undefined);
+          }
+        });
+      });
+
+      batchesContainerEl.querySelectorAll('.batch-mail-textarea').forEach(ta => {
+        ta.addEventListener('input', e => {
+          const idParts = e.target.id.split('_');
+          const bIdx = Number(idParts[1]);
+          const batch = visibleBatches[bIdx];
+          const linkEl = document.getElementById(`openTeamsLink_${bIdx}`);
+          if (batch && linkEl) {
+            linkEl.href = buildTeamsChatUrl(batch, e.target.value);
+          }
+        });
+      });
+
+      batchesContainerEl.querySelectorAll('.btn-teams-link').forEach(link => {
+        const handleOneClickCopyAndOpen = e => {
+          const bIdx = Number(e.currentTarget.getAttribute('data-bidx'));
+          const batch = visibleBatches[bIdx];
+          if (!batch) return;
+
+          const accInputEl = document.getElementById(`teamsAccountInput_${bIdx}`);
+          if (accInputEl) {
+            batch.teamsAccount = accInputEl.value.trim();
+          }
+          const taEl = document.getElementById(`teamsMsgTextarea_${bIdx}`);
+          const teamsMsgText = taEl ? taEl.value : buildBatchTeamsMessage(batch);
+
+          e.currentTarget.href = buildTeamsChatUrl(batch, teamsMsgText);
+
+          const copiedOk = copyTextBeforeOpenTeams(taEl, teamsMsgText);
+          statusMsgEl.textContent = copiedOk
+            ? `已複製第 ${bIdx + 1} 筆內容並開啟 Teams 聊天室；若對話框未自動填入訊息，按 Ctrl+V 即可貼上。`
+            : '正在開啟 Teams 聊天室；若對話框未自動填入訊息，請按 Ctrl+V 或選取上方內容複製。';
+          statusMsgEl.className = 'msg ok';
+        };
+        link.addEventListener('mousedown', handleOneClickCopyAndOpen);
+        link.addEventListener('click', handleOneClickCopyAndOpen);
+      });
+
+      batchesContainerEl.querySelectorAll('.batch-toggle').forEach(toggle => {
+        toggle.addEventListener('change', e => {
+          if (e.target.disabled) return;
+          const bIdx = Number(e.target.getAttribute('data-bidx'));
+          const batch = visibleBatches[bIdx];
+          if (!e.target.checked) return;
+          batch.isBatchReceived = true;
+          renderBatches();
+          statusMsgEl.textContent = `第 ${bIdx + 1} 筆已設為「整筆已收件」並鎖定；如需解除請按「排除」。`;
+          statusMsgEl.className = 'msg ok';
+        });
+      });
+
+      batchesContainerEl.querySelectorAll('.exclude-batch-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const bIdx = Number(e.target.getAttribute('data-bidx'));
+          const batch = visibleBatches[bIdx];
+          if (!batch) return;
+          batch.isBatchReceived = false;
+          renderBatches();
+          statusMsgEl.textContent = `已排除第 ${bIdx + 1} 筆的「整筆已收件」鎖定，可重新切換。`;
+          statusMsgEl.className = 'msg ok';
+        });
+      });
+
+      batchesContainerEl.querySelectorAll('.admin-select').forEach(sel => {
+        sel.addEventListener('change', e => {
+          const bIdx = Number(e.target.getAttribute('data-bidx'));
+          const cIdx = Number(e.target.getAttribute('data-cidx'));
+          const newVal = e.target.value;
+          visibleBatches[bIdx].items[cIdx].reviewStatus = newVal;
+
+          const badgeEl = document.getElementById(`reviewBadge_${bIdx}_${cIdx}`);
+          if (badgeEl) {
+            badgeEl.textContent = newVal;
+            badgeEl.className = 'badge ' + (newVal === '已送審' ? 'badge-submitted' : 'badge-unsubmitted');
+          }
+        });
+      });
+
+      batchesContainerEl.querySelectorAll('.confirm-item-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const bIdx = Number(e.target.getAttribute('data-bidx'));
+          const cIdx = Number(e.target.getAttribute('data-cidx'));
+          const batch = visibleBatches[bIdx];
+          const item = batch.items[cIdx];
+
+          if (!item || !item.rowNumber) {
+            showError('此筆尚未取得試算表列號，請重新載入後再試。');
+            return;
+          }
+
+          e.target.disabled = true;
+          statusMsgEl.textContent = `正在儲存第 ${item.seqNo || (cIdx + 1)} 堂審查進度（${item.reviewStatus}）...`;
+          statusMsgEl.className = 'msg';
+
+          google.script.run
+            .withSuccessHandler(() => {
+              e.target.disabled = false;
+              statusMsgEl.textContent = `已確認更新第 ${item.rowNumber} 列審查進度為「${item.reviewStatus}」。`;
+              statusMsgEl.className = 'msg ok';
+            })
+            .withFailureHandler(err => {
+              e.target.disabled = false;
+              showError('確認更新失敗：' + err.message);
+            })
+            .updateBatchReviewAndSendMail({
+              passcode: verifiedPasscode,
+              batch: {
+                isBatchReceived: false,
+                submitterName: batch.submitterName,
+                submitterDept: batch.submitterDept,
+                applyDate: batch.applyDate,
+                uploadTime: batch.uploadTime,
+                items: [
+                  {
+                    sheetName: item.sheetName,
+                    rowNumber: item.rowNumber,
+                    seqNo: item.seqNo,
+                    reviewStatus: item.reviewStatus
+                  }
+                ]
+              }
+            });
+        });
+      });
+    }
+
+    function showError(message, focusEl) {
+      statusMsgEl.textContent = message;
+      statusMsgEl.className = 'msg err';
+      if (focusEl && typeof focusEl.focus === 'function') {
+        focusEl.focus();
+      }
+    }
+
+    function subtractWorkdays(courseDateStr, daysToSubtract, holidays) {
+      let cur = parseYMD(courseDateStr);
+      if (!cur) return '';
+      let count = 0;
+      while (count < daysToSubtract) {
+        cur.setDate(cur.getDate() - 1);
+        const dayOfWeek = cur.getDay();
+        const ymd = formatYMD(cur);
+        if (dayOfWeek !== 0 && dayOfWeek !== 6 && !holidays.has(ymd)) {
+          count++;
+        }
+      }
+      return formatYMD(cur);
+    }
+
+    function normalizeDate(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return formatYMD(val);
+      }
+      const s = String(val).trim();
+      const m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (!m) return '';
+      return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+    }
+
+    function parseYMD(str) {
+      const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    }
+
+    function formatYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    applyPageView();
+  </script>
+</body>
+</html>
