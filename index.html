@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>積分申請課程表填報系統</title>
+  <title>積分申請課程表填報與審核系統</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -33,7 +33,7 @@
     }
 
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 24px auto;
       padding: 0 16px 40px;
     }
@@ -44,11 +44,6 @@
       border-radius: 12px;
       padding: 20px 24px;
       margin-bottom: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
     }
 
     .header h1 {
@@ -118,14 +113,15 @@
 
     input[type="text"],
     input[type="password"],
-    input[type="date"],
-    select {
+    select,
+    textarea {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 14px;
       background: #fff;
+      font-family: inherit;
     }
 
     .actions {
@@ -199,6 +195,31 @@
       font-size: 13px;
     }
 
+    .batch-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 16px;
+      background: #fbfdff;
+    }
+
+    .batch-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
     .status-msg {
       margin-top: 12px;
       padding: 12px 14px;
@@ -230,10 +251,8 @@
 <body>
   <div class="container">
     <div class="header">
-      <div>
-        <h1>積分申請課程表填報系統</h1>
-        <p>固定寫入 A～I 欄：填報時間、課程日期、課程時間、講題、授課者、填報人、單位、人事號、送審狀態</p>
-      </div>
+      <h1>積分申請課程表填報與審核系統</h1>
+      <p>對齊 A～L 欄（填報時間、課程日期、課程時間、講題、授課者、填報人、單位、人事號、TEAMS帳號、收件狀態、送審狀態、編號）</p>
     </div>
 
     <div class="tabs">
@@ -274,12 +293,11 @@
           <table>
             <thead>
               <tr>
-                <th>#</th>
+                <th>編號</th>
                 <th>課程日期</th>
                 <th>課程時間</th>
                 <th>講題</th>
                 <th>授課者</th>
-                <th>送審狀態</th>
                 <th>操作</th>
               </tr>
             </thead>
@@ -307,6 +325,7 @@
           <table>
             <thead>
               <tr>
+                <th>編號</th>
                 <th>填報時間</th>
                 <th>課程日期</th>
                 <th>課程時間</th>
@@ -315,6 +334,8 @@
                 <th>填報人</th>
                 <th>單位</th>
                 <th>人事號</th>
+                <th>TEAMS帳號</th>
+                <th>收件狀態</th>
                 <th>送審狀態</th>
               </tr>
             </thead>
@@ -332,36 +353,17 @@
         <div class="actions">
           <input type="password" id="adminPasscode" placeholder="輸入管理者驗證碼／人事號" style="max-width: 260px;" />
           <button type="button" class="btn-primary" onclick="loadAdminRecords()">載入紀錄</button>
-          <button type="button" class="btn-secondary" onclick="saveAdminReview()">儲存送審狀態</button>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>列號</th>
-                <th>填報時間</th>
-                <th>課程日期</th>
-                <th>課程時間</th>
-                <th>講題</th>
-                <th>授課者</th>
-                <th>填報人</th>
-                <th>單位</th>
-                <th>人事號</th>
-                <th>送審狀態</th>
-              </tr>
-            </thead>
-            <tbody id="adminResultBody"></tbody>
-          </table>
-        </div>
+        <div id="adminBatchesContainer"></div>
         <div id="adminStatus" class="status-msg"></div>
       </div>
     </div>
   </div>
 
   <script>
-    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzondkj0O2KE9PILA8jHajobKR2A10JjdFvXC6p91msNEd4n01-cwlIBV_RcwuiALwC/exec";
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx_CA9UBbd0Shou9ILlyqs4ONT9iPRutj92FyhDw68xttfp4dV5wM_-tKx5E9k-uRf_/exec";
 
-    let adminRecordsCache = [];
+    let adminGroups = [];
 
     function showMsg(elId, type, text) {
       const el = document.getElementById(elId);
@@ -389,7 +391,6 @@
       const tbody = document.getElementById("courseRowsBody");
       const tr = document.createElement("tr");
       const index = tbody.children.length + 1;
-      const reviewVal = rowData.reviewStatus || "未送審";
 
       tr.innerHTML = `
         <td class="row-idx">${index}</td>
@@ -397,13 +398,6 @@
         <td><input type="text" class="c-time" value="${escapeAttr(rowData.courseTime || "")}" placeholder="例如 1300-1400" /></td>
         <td><input type="text" class="c-topic" value="${escapeAttr(rowData.topic || "")}" placeholder="請輸入講題" /></td>
         <td><input type="text" class="c-speaker" value="${escapeAttr(rowData.speaker || "")}" placeholder="請輸入授課者" /></td>
-        <td>
-          <select class="c-review">
-            <option value="未送審" ${reviewVal === "未送審" ? "selected" : ""}>未送審</option>
-            <option value="已送審" ${reviewVal === "已送審" ? "selected" : ""}>已送審</option>
-            <option value="退件修正" ${reviewVal === "退件修正" ? "selected" : ""}>退件修正</option>
-          </select>
-        </td>
         <td><button type="button" class="btn-danger" onclick="removeRow(this)">刪除</button></td>
       `;
       tbody.appendChild(tr);
@@ -483,13 +477,7 @@
 
             if (!courseDate && !courseTime && !topic && !speaker) continue;
 
-            addCourseRow({
-              courseDate,
-              courseTime,
-              topic,
-              speaker,
-              reviewStatus: "未送審"
-            });
+            addCourseRow({ courseDate, courseTime, topic, speaker });
             added++;
           }
 
@@ -523,20 +511,21 @@
       const trList = Array.from(document.querySelectorAll("#courseRowsBody tr"));
       const rows = [];
 
-      trList.forEach(tr => {
+      trList.forEach((tr, idx) => {
         const courseDate = tr.querySelector(".c-date").value.trim();
         const courseTime = tr.querySelector(".c-time").value.trim();
         const topic = tr.querySelector(".c-topic").value.trim();
         const speaker = tr.querySelector(".c-speaker").value.trim();
-        const reviewStatus = tr.querySelector(".c-review").value.trim() || "未送審";
 
         if (courseDate || courseTime || topic || speaker) {
           rows.push({
+            seqNo: String(idx + 1),
             courseDate,
             courseTime,
             topic,
             speaker,
-            reviewStatus
+            receiveStatus: "未收件",
+            reviewStatus: "未送審"
           });
         }
       });
@@ -560,6 +549,7 @@
               submitterName,
               submitterDept,
               submitterStaffId,
+              submitterTeams: submitterStaffId + "@chimei.org.tw",
               rows
             }
           })
@@ -573,7 +563,7 @@
         showMsg(
           "submitStatus",
           "success",
-          `已成功寫入 ${json.data.savedCount} 筆資料至「${json.data.sheetName}」（A～I 欄）。`
+          `已成功寫入 ${json.data.savedCount} 筆資料至「${json.data.sheetName}」（A～L 欄）。`
         );
       } catch (err) {
         showMsg("submitStatus", "error", "送出失敗：" + (err.message || err));
@@ -587,7 +577,7 @@
       hideMsg("queryStatus");
       const kw = encodeURIComponent(document.getElementById("queryKeyword").value.trim());
       const tbody = document.getElementById("queryResultBody");
-      tbody.innerHTML = `<tr><td colspan="9">查詢中...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12">查詢中...</td></tr>`;
 
       try {
         const res = await fetch(`${GAS_WEB_APP_URL}?action=queryRecordsForSubmitter&keyword=${kw}`);
@@ -596,12 +586,13 @@
 
         const list = Array.isArray(json.data) ? json.data : [];
         if (list.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="9">查無符合的紀錄</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="12">查無符合的紀錄</td></tr>`;
           return;
         }
 
         tbody.innerHTML = list.map(r => `
           <tr>
+            <td>${escapeAttr(r.seqNo)}</td>
             <td>${escapeAttr(r.uploadTime)}</td>
             <td>${escapeAttr(r.courseDate)}</td>
             <td>${escapeAttr(r.courseTime)}</td>
@@ -610,6 +601,8 @@
             <td>${escapeAttr(r.submitterName)}</td>
             <td>${escapeAttr(r.submitterDept)}</td>
             <td>${escapeAttr(r.submitterStaffId)}</td>
+            <td>${escapeAttr(r.teamsAccount)}</td>
+            <td>${escapeAttr(r.receiveStatus)}</td>
             <td>${escapeAttr(r.reviewStatus)}</td>
           </tr>
         `).join("");
@@ -617,6 +610,41 @@
         tbody.innerHTML = "";
         showMsg("queryStatus", "error", "查詢失敗：" + (err.message || err));
       }
+    }
+
+    function groupAdminRecords(records) {
+      const map = new Map();
+      records.forEach(r => {
+        const key = `${r.uploadTime || ""}||${r.submitterStaffId || ""}||${r.submitterName || ""}||${r.submitterDept || ""}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            uploadTime: r.uploadTime || "",
+            applyDate: r.applyDate || "",
+            submitterStaffId: r.submitterStaffId || "",
+            submitterName: r.submitterName || "",
+            submitterDept: r.submitterDept || "",
+            teamsAccount: r.teamsAccount || (r.submitterStaffId ? `${r.submitterStaffId}@chimei.org.tw` : ""),
+            allReceived: r.receiveStatus === "已收件",
+            items: []
+          });
+        }
+        const g = map.get(key);
+        if (r.receiveStatus !== "已收件") {
+          g.allReceived = false;
+        }
+        g.items.push({
+          rowNumber: r.rowNumber,
+          seqNo: r.seqNo,
+          courseDate: r.courseDate,
+          courseTime: r.courseTime,
+          topic: r.topic,
+          speaker: r.speaker,
+          receiveStatus: r.receiveStatus || "未收件",
+          reviewStatus: r.reviewStatus || "未送審"
+        });
+      });
+      return Array.from(map.values());
     }
 
     async function loadAdminRecords() {
@@ -627,8 +655,8 @@
         return;
       }
 
-      const tbody = document.getElementById("adminResultBody");
-      tbody.innerHTML = `<tr><td colspan="10">載入中...</td></tr>`;
+      const container = document.getElementById("adminBatchesContainer");
+      container.innerHTML = "<p>載入中...</p>";
 
       try {
         const url = `${GAS_WEB_APP_URL}?action=getSubmittedRecordsForAdmin&passcode=${encodeURIComponent(passcode)}`;
@@ -636,39 +664,123 @@
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || "驗證或載入失敗");
 
-        adminRecordsCache = Array.isArray(json.data) ? json.data : [];
-        if (adminRecordsCache.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="10">目前沒有紀錄</td></tr>`;
+        const list = Array.isArray(json.data) ? json.data : [];
+        adminGroups = groupAdminRecords(list);
+
+        if (adminGroups.length === 0) {
+          container.innerHTML = "<p>目前沒有紀錄</p>";
           return;
         }
 
-        tbody.innerHTML = adminRecordsCache.map((r, idx) => `
-          <tr>
-            <td>${r.rowNumber}</td>
-            <td>${escapeAttr(r.uploadTime)}</td>
-            <td>${escapeAttr(r.courseDate)}</td>
-            <td>${escapeAttr(r.courseTime)}</td>
-            <td>${escapeAttr(r.topic)}</td>
-            <td>${escapeAttr(r.speaker)}</td>
-            <td>${escapeAttr(r.submitterName)}</td>
-            <td>${escapeAttr(r.submitterDept)}</td>
-            <td>${escapeAttr(r.submitterStaffId)}</td>
-            <td>
-              <select data-idx="${idx}" class="admin-review-select">
-                <option value="未送審" ${r.reviewStatus === "未送審" ? "selected" : ""}>未送審</option>
-                <option value="已送審" ${r.reviewStatus === "已送審" ? "selected" : ""}>已送審</option>
-                <option value="退件修正" ${r.reviewStatus === "退件修正" ? "selected" : ""}>退件修正</option>
-              </select>
-            </td>
-          </tr>
-        `).join("");
+        renderAdminGroups();
       } catch (err) {
-        tbody.innerHTML = "";
+        container.innerHTML = "";
         showMsg("adminStatus", "error", "載入失敗：" + (err.message || err));
       }
     }
 
-    async function saveAdminReview() {
+    function renderAdminGroups() {
+      const container = document.getElementById("adminBatchesContainer");
+      container.innerHTML = adminGroups.map((g, gIdx) => {
+        const statusLabel = g.allReceived ? "已收件" : "未收件";
+        return `
+          <div class="batch-box" id="batch-box-${gIdx}">
+            <div class="batch-header">
+              <div>
+                <strong>第 ${gIdx + 1} 筆填報：${escapeAttr(g.submitterStaffId)}／${escapeAttr(g.submitterName)}（${escapeAttr(g.submitterDept)}）</strong>
+                <div>申請日 ${escapeAttr(g.applyDate)} ｜ 上傳時間 ${escapeAttr(g.uploadTime)} ｜ 共 ${g.items.length} 堂課</div>
+              </div>
+              <label class="switch-wrap">
+                <input type="checkbox" id="batch-received-${gIdx}" ${g.allReceived ? "checked" : ""} onchange="onToggleBatchReceived(${gIdx}, this.checked)" />
+                <span>整筆已收件：<span id="batch-received-label-${gIdx}">${statusLabel}</span></span>
+              </label>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>編號</th>
+                    <th>試算表列號</th>
+                    <th>課程日期</th>
+                    <th>課程時間</th>
+                    <th>講題</th>
+                    <th>授課者</th>
+                    <th>收件狀態（J欄）</th>
+                    <th>送審狀態（K欄）</th>
+                    <th>單筆更新</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${g.items.map((item, iIdx) => `
+                    <tr>
+                      <td>${escapeAttr(item.seqNo)}</td>
+                      <td>第 ${item.rowNumber} 列</td>
+                      <td>${escapeAttr(item.courseDate)}</td>
+                      <td>${escapeAttr(item.courseTime)}</td>
+                      <td>${escapeAttr(item.topic)}</td>
+                      <td>${escapeAttr(item.speaker)}</td>
+                      <td id="cell-recv-${gIdx}-${iIdx}">${escapeAttr(item.receiveStatus)}</td>
+                      <td>
+                        <select id="sel-rev-${gIdx}-${iIdx}" onchange="onChangeRowReview(${gIdx}, ${iIdx}, this.value)">
+                          <option value="未送審" ${item.reviewStatus === "未送審" ? "selected" : ""}>未送審</option>
+                          <option value="已送審" ${item.reviewStatus === "已送審" ? "selected" : ""}>已送審</option>
+                          <option value="退件修正" ${item.reviewStatus === "退件修正" ? "selected" : ""}>退件修正</option>
+                        </select>
+                      </td>
+                      <td>
+                        <button type="button" class="btn-primary" onclick="saveSingleItem(${gIdx}, ${iIdx})">確認</button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="actions">
+              <button type="button" class="btn-primary" onclick="saveGroupBatch(${gIdx})">儲存整筆收件與送審狀態</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function onToggleBatchReceived(gIdx, checked) {
+      const g = adminGroups[gIdx];
+      if (!g) return;
+      const nextRecv = checked ? "已收件" : "未收件";
+      g.allReceived = checked;
+      g.items.forEach((item, iIdx) => {
+        item.receiveStatus = nextRecv;
+        const cell = document.getElementById(`cell-recv-${gIdx}-${iIdx}`);
+        if (cell) cell.textContent = nextRecv;
+      });
+      const lbl = document.getElementById(`batch-received-label-${gIdx}`);
+      if (lbl) lbl.textContent = nextRecv;
+
+      await pushBatchUpdate(g.items, `已同步整筆收件狀態為「${nextRecv}」（J欄）`);
+    }
+
+    function onChangeRowReview(gIdx, iIdx, val) {
+      const g = adminGroups[gIdx];
+      if (!g || !g.items[iIdx]) return;
+      g.items[iIdx].reviewStatus = val;
+    }
+
+    async function saveSingleItem(gIdx, iIdx) {
+      const g = adminGroups[gIdx];
+      if (!g || !g.items[iIdx]) return;
+      const item = g.items[iIdx];
+      await pushBatchUpdate([item], `已更新第 ${item.rowNumber} 列狀態（J欄：${item.receiveStatus}、K欄：${item.reviewStatus}）`);
+    }
+
+    async function saveGroupBatch(gIdx) {
+      const g = adminGroups[gIdx];
+      if (!g) return;
+      await pushBatchUpdate(g.items, `已儲存第 ${gIdx + 1} 筆共 ${g.items.length} 列的收件（J欄）與送審（K欄）狀態`);
+    }
+
+    async function pushBatchUpdate(items, successText) {
       hideMsg("adminStatus");
       const passcode = document.getElementById("adminPasscode").value.trim();
       if (!passcode) {
@@ -676,17 +788,13 @@
         return;
       }
 
-      const selects = Array.from(document.querySelectorAll(".admin-review-select"));
-      const items = selects.map(sel => {
-        const idx = Number(sel.dataset.idx);
-        const rec = adminRecordsCache[idx];
-        return {
-          rowNumber: rec.rowNumber,
-          reviewStatus: sel.value
-        };
-      });
-
       try {
+        const payloadItems = items.map(item => ({
+          rowNumber: item.rowNumber,
+          receiveStatus: item.receiveStatus,
+          reviewStatus: item.reviewStatus
+        }));
+
         const res = await fetch(GAS_WEB_APP_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -694,7 +802,7 @@
             action: "updateBatchReviewAndSendMail",
             payload: {
               passcode,
-              batch: { items }
+              batch: { items: payloadItems }
             }
           })
         });
@@ -702,9 +810,9 @@
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || "更新失敗");
 
-        showMsg("adminStatus", "success", `已更新 ${json.data.updatedCount} 筆送審狀態。`);
+        showMsg("adminStatus", "success", successText);
       } catch (err) {
-        showMsg("adminStatus", "error", "更新失敗：" + (err.message || err));
+        showMsg("adminStatus", "error", "同步失敗：" + (err.message || err));
       }
     }
 
@@ -712,5 +820,4 @@
   </script>
 </body>
 </html>
-
 
