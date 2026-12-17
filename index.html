@@ -251,7 +251,6 @@
   </div>
 
   <script>
-    // 最新 Google Apps Script 部署網址
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx_CA9UBbd0Shou9ILlyqs4ONT9iPRutj92FyhDw68xttfp4dV5wM_-tKx5E9k-uRf_/exec';
 
     function callGasGet(action, paramsObj) {
@@ -1039,6 +1038,23 @@
 
         submitBtn.disabled = false;
         showOk(`已成功送出 ${res.savedCount} 堂課至「${res.sheetName}」（寫入時間：${res.savedAt}）。`);
+
+        const createdAt = res.savedAt || `${applyDateVal} 00:00:00`;
+        const rowNums = Array.isArray(res.rowNumbers) ? res.rowNumbers : [];
+        const batchRecords = parsed.map((item, idx) => ({
+          ...item,
+          rowNumber: rowNums[idx] || (idx + 2),
+          seqNo: String(idx + 1),
+          submitterStaffId: staffIdVal,
+          submitterDept: deptVal,
+          submitterName: nameVal,
+          submitterDisplay: formatSubmitterDisplay(staffIdVal, nameVal, deptVal),
+          teamsAccount: `${teamsPrefixVal}@chimei.org.tw`,
+          applyDate: applyDateVal,
+          uploadTime: createdAt
+        }));
+        batchList = groupRecordsIntoBatches(batchRecords);
+        renderBatches();
       } catch (err) {
         submitBtn.disabled = false;
         showError('送出失敗：' + err.message);
