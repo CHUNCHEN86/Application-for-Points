@@ -251,6 +251,48 @@
   </div>
 
   <script>
+    // 請將下方網址替換為您 Google Apps Script 部署後的「網頁應用程式」網址（結尾為 /exec）
+    const GAS_WEB_APP_URL = '請貼上您的_GAS_網頁應用程式網址';
+
+    function callGasGet(action, paramsObj) {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.indexOf('http') !== 0) {
+        return Promise.reject(new Error('尚未設定有效的 Google Apps Script 網址'));
+      }
+      const url = new URL(GAS_WEB_APP_URL);
+      url.searchParams.set('action', action);
+      Object.keys(paramsObj || {}).forEach(k => {
+        if (paramsObj[k] !== undefined && paramsObj[k] !== null) {
+          url.searchParams.set(k, String(paramsObj[k]));
+        }
+      });
+      return fetch(url.toString(), { method: 'GET' })
+        .then(res => res.json())
+        .then(json => {
+          if (!json || !json.ok) {
+            throw new Error((json && json.error) || '後端查詢發生錯誤');
+          }
+          return json.data;
+        });
+    }
+
+    function callGasPost(action, payload) {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.indexOf('http') !== 0) {
+        return Promise.reject(new Error('尚未設定有效的 Google Apps Script 網址'));
+      }
+      return fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload || {} })
+      })
+        .then(res => res.json())
+        .then(json => {
+          if (!json || !json.ok) {
+            throw new Error((json && json.error) || '後端寫入發生錯誤');
+          }
+          return json.data;
+        });
+    }
+
     const SUBMIT_TODAY = formatYMD(new Date());
     const STAFF_ID_REGEX = /^[A-Z0-9]+$/;
 
@@ -552,19 +594,18 @@
       queryRecordsBtn.disabled = true;
       queryStatusTextEl.textContent = '查詢中...';
 
-      google.script.run
-        .withSuccessHandler(records => {
+      callGasGet('queryRecordsForSubmitter', { keyword: activeQueryKeyword })
+        .then(records => {
           queryRecordsBtn.disabled = false;
           const list = Array.isArray(records) ? records : [];
           batchList = groupRecordsIntoBatches(list);
           queryStatusTextEl.textContent = `查到「${activeQueryKeyword}」共 ${batchList.length} 筆填報批次（${list.length} 堂課）`;
           renderBatches();
         })
-        .withFailureHandler(err => {
+        .catch(err => {
           queryRecordsBtn.disabled = false;
           queryStatusTextEl.textContent = '查詢失敗：' + err.message;
-        })
-        .queryRecordsForSubmitter(activeQueryKeyword);
+        });
     }
 
     queryRecordsBtn.addEventListener('click', runQueryFilter);
@@ -596,53 +637,46 @@
       verifyAdminBtn.disabled = true;
       adminAuthStatusEl.textContent = '';
 
-      google.script.run
-        .withSuccessHandler(ok => {
+      callGasGet('verifyAdminPasscode', { passcode: code })
+        .then(ok => {
           if (!ok) {
             verifyAdminBtn.disabled = false;
             isAdminAuthenticated = false;
             verifiedPasscode = '';
             adminAuthStatusEl.textContent = '查無此管理者人事號或已停用';
             applyPageView();
-            return;
+            return null;
           }
 
           isAdminAuthenticated = true;
           verifiedPasscode = code;
           applyPageView();
           adminAuthStatusEl.textContent = '驗證成功';
-
-          google.script.run
-            .withSuccessHandler(records => {
-              verifyAdminBtn.disabled = false;
-              const list = Array.isArray(records) ? records : [];
-              batchList = groupRecordsIntoBatches(list);
-              renderBatches();
-              if (batchList.length > 0) {
-                queryStatusTextEl.textContent = `已載入全部 ${batchList.length} 筆填報批次（${list.length} 堂課）`;
-              } else {
-                queryStatusTextEl.textContent = '已驗證通過，目前尚無填報紀錄（0 筆）';
-              }
-            })
-            .withFailureHandler(err => {
-              verifyAdminBtn.disabled = false;
-              adminAuthStatusEl.textContent = err.message;
-              renderBatches();
-            })
-            .getSubmittedRecordsForAdmin(code);
+          return callGasGet('getSubmittedRecordsForAdmin', { passcode: code });
         })
-        .withFailureHandler(err => {
+        .then(records => {
+          if (!records) return;
+          verifyAdminBtn.disabled = false;
+          const list = Array.isArray(records) ? records : [];
+          batchList = groupRecordsIntoBatches(list);
+          renderBatches();
+          if (batchList.length > 0) {
+            queryStatusTextEl.textContent = `已載入全部 ${batchList.length} 筆填報批次（${list.length} 堂課）`;
+          } else {
+            queryStatusTextEl.textContent = '已驗證通過，目前尚無填報紀錄（0 筆）';
+          }
+        })
+        .catch(err => {
           verifyAdminBtn.disabled = false;
           isAdminAuthenticated = false;
           verifiedPasscode = '';
           applyPageView();
           adminAuthStatusEl.textContent = err.message;
-        })
-        .verifyAdminPasscode(code);
+        });
     });
 
-    google.script.run
-      .withSuccessHandler(list => {
+    callGasGet('getHolidaySet', {})
+      .then(list => {
         holidaySet = new Set(list || []);
         holidayInfoEl.textContent = `已載入「國定假日」分頁 ${holidaySet.size} 筆放假日期`;
         if (batchList.length) {
@@ -652,10 +686,9 @@
           renderBatches();
         }
       })
-      .withFailureHandler(err => {
+      .catch(err => {
         holidayInfoEl.textContent = '假日分頁讀取提示：' + err.message;
-      })
-      .getHolidaySet();
+      });
 
     downloadTemplateBtn.addEventListener('click', () => {
       const templateRows = [
@@ -770,8 +803,15 @@
         const displayStr = formatSubmitterDisplay(staffIdVal, nameVal, deptVal);
         const resolvedTeams = resolveTeamsAccount(teamsPrefixVal, staffIdVal);
 
-        google.script.run
-          .withSuccessHandler(res => {
+        callGasPost('saveCourseRecords', {
+          submitterStaffId: staffIdVal,
+          submitterDept: deptVal,
+          submitterName: nameVal,
+          submitterTeams: resolvedTeams,
+          applyDate: applyDateVal,
+          rows: calculated
+        })
+          .then(res => {
             const rowNums = res.rowNumbers || [];
             const newBatch = {
               batchId: 'batch_new_' + Date.now(),
@@ -803,17 +843,9 @@
             statusMsgEl.className = 'msg ok';
             submitBtn.disabled = false;
           })
-          .withFailureHandler(err => {
+          .catch(err => {
             showError('送出失敗：' + err.message);
             submitBtn.disabled = false;
-          })
-          .saveCourseRecords({
-            submitterStaffId: staffIdVal,
-            submitterDept: deptVal,
-            submitterName: nameVal,
-            submitterTeams: resolvedTeams,
-            applyDate: applyDateVal,
-            rows: calculated
           });
 
       } catch (err) {
@@ -1081,33 +1113,32 @@
           statusMsgEl.textContent = `正在儲存第 ${item.seqNo || (cIdx + 1)} 堂審查進度（${item.reviewStatus}）...`;
           statusMsgEl.className = 'msg';
 
-          google.script.run
-            .withSuccessHandler(() => {
+          callGasPost('updateBatchReviewAndSendMail', {
+            passcode: verifiedPasscode,
+            batch: {
+              isBatchReceived: false,
+              submitterName: batch.submitterName,
+              submitterDept: batch.submitterDept,
+              applyDate: batch.applyDate,
+              uploadTime: batch.uploadTime,
+              items: [
+                {
+                  sheetName: item.sheetName,
+                  rowNumber: item.rowNumber,
+                  seqNo: item.seqNo,
+                  reviewStatus: item.reviewStatus
+                }
+              ]
+            }
+          })
+            .then(() => {
               e.target.disabled = false;
               statusMsgEl.textContent = `已確認更新第 ${item.rowNumber} 列審查進度為「${item.reviewStatus}」。`;
               statusMsgEl.className = 'msg ok';
             })
-            .withFailureHandler(err => {
+            .catch(err => {
               e.target.disabled = false;
               showError('確認更新失敗：' + err.message);
-            })
-            .updateBatchReviewAndSendMail({
-              passcode: verifiedPasscode,
-              batch: {
-                isBatchReceived: false,
-                submitterName: batch.submitterName,
-                submitterDept: batch.submitterDept,
-                applyDate: batch.applyDate,
-                uploadTime: batch.uploadTime,
-                items: [
-                  {
-                    sheetName: item.sheetName,
-                    rowNumber: item.rowNumber,
-                    seqNo: item.seqNo,
-                    reviewStatus: item.reviewStatus
-                  }
-                ]
-              }
             });
         });
       });
@@ -1172,3 +1203,4 @@
   </script>
 </body>
 </html>
+
